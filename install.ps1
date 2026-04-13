@@ -65,17 +65,59 @@ if (-not $yamls) {
     }
 }
 
-Write-Step "[5/5] 触发小狼毫重新部署"
-$paths = @(
-    "${env:ProgramFiles}\Rime\weasel-*\WeaselDeployer.exe",
-    "${env:ProgramFiles(x86)}\Rime\weasel-*\WeaselDeployer.exe"
-)
-$deployer = $paths | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
-if ($deployer) {
-    & $deployer.FullName /deploy
-    Write-OK "已触发部署: $($deployer.FullName)"
+Write-Step "[5/5] 启动小狼毫并触发部署"
+
+# 查找 WeaselDeployer.exe — 多盘符 / 多 Program Files 变体 / 注册表
+function Find-WeaselDir {
+    # 1) 先看注册表 (官方安装会写入)
+    $regKeys = @(
+        'HKLM:\SOFTWARE\Rime\Weasel',
+        'HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel'
+    )
+    foreach ($k in $regKeys) {
+        $v = (Get-ItemProperty -Path $k -Name 'WeaselRoot' -ErrorAction SilentlyContinue).WeaselRoot
+        if ($v -and (Test-Path (Join-Path $v 'WeaselDeployer.exe'))) { return $v }
+    }
+    # 2) 扫描所有固定盘的 Program Files / Program Files (x86)
+    $drives = (Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free -ne $null }).Name
+    foreach ($d in $drives) {
+        foreach ($pf in @('Program Files','Program Files (x86)')) {
+            $glob = "${d}:\${pf}\Rime\weasel-*\WeaselDeployer.exe"
+            $hit = Get-Item $glob -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($hit) { return $hit.DirectoryName }
+        }
+    }
+    return $null
+}
+
+$weaselDir = Find-WeaselDir
+if (-not $weaselDir) {
+    Write-Warn "未找到小狼毫安装目录, 请手动: 右键托盘小狼毫图标 -> 重新部署"
 } else {
-    Write-Warn "未找到 WeaselDeployer.exe, 请手动: 右键托盘小狼毫图标 -> 重新部署"
+    Write-OK "小狼毫目录: $weaselDir"
+    $server   = Join-Path $weaselDir 'WeaselServer.exe'
+    $deployer = Join-Path $weaselDir 'WeaselDeployer.exe'
+
+    # 启动 WeaselServer (如果没在跑)
+    if (-not (Get-Process -Name WeaselServer -ErrorAction SilentlyContinue)) {
+        if (Test-Path $server) {
+            Start-Process -FilePath $server
+            Write-OK "已启动 WeaselServer"
+            Start-Sleep -Seconds 1
+        } else {
+            Write-Warn "找不到 WeaselServer.exe ($server)"
+        }
+    } else {
+        Write-OK "WeaselServer 已在运行"
+    }
+
+    # 触发部署
+    if (Test-Path $deployer) {
+        & $deployer /deploy
+        Write-OK "已触发部署 ($deployer)"
+    } else {
+        Write-Warn "找不到 WeaselDeployer.exe ($deployer)"
+    }
 }
 
 Write-Host "`n===== 完成 =====" -ForegroundColor Green
