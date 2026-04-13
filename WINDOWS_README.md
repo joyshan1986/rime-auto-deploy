@@ -2,6 +2,44 @@
 
 # Windows下的说明
 
+## 🚀 快速部署 (推荐, 无需安装 Ruby)
+
+如果你不想装 Ruby, 仓库提供了 `install.ps1` (PowerShell) 一键脚本, 双击 `install.bat` 即可完成部署。
+
+### 前置条件
+
+1. 已安装 [Git for Windows](https://git-scm.com/downloads)
+2. 已安装 [小狼毫 Weasel](https://rime.im/download/) (任意安装路径均可, 脚本会自动定位)
+3. 已 `git clone` 本仓库到本地
+
+### 操作步骤
+
+1. 进入仓库目录
+2. **双击 `install.bat`** (推荐), 或在 PowerShell 中运行:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+
+### 脚本做了什么
+
+| 步骤 | 操作 |
+|---|---|
+| 1 | 自动结束所有 `Weasel*` 进程 (避免文件占用导致部署失败) |
+| 2 | 删除旧的 `%APPDATA%\Rime` 配置目录 |
+| 3 | `git clone --depth=1` 最新雾凇拼音 (rime-ice) |
+| 4 | 复制 `custom/*.yaml` 到 `%APPDATA%\Rime` |
+| 5 | 智能查找 `WeaselDeployer.exe` (注册表 → 多盘 Program Files 扫描), 启动 `WeaselServer` 并触发部署 |
+
+### ⚠️ 注意
+
+- 第 2 步会**直接删除**旧 Rime 目录, 包括用户词库 (userdb)。如有重要数据, 先手动备份 `%APPDATA%\Rime`。
+- 脚本不需要管理员权限, `%APPDATA%` 是用户目录。
+- 如果 PowerShell 提示 "无法加载, 因为禁止运行脚本", 用 `install.bat` 双击即可 (内置 `-ExecutionPolicy Bypass`)。
+
+---
+
+下面是**老的 Ruby 脚本流程** (`installer.rb`), 保留作为参考。如果上面的快速部署能用, 可以跳过下面所有步骤。
+
 不同于 MacOS、Linux 大部分的工具已经内置，亦或者系统有包管理器（方便下载软件的一种软件）可以方便安装软件。Windows 用户需要自己安装必要的软件环境。
 
 ## 01 环境准备:安装 Ruby
