@@ -2,6 +2,37 @@
 
 # Windows下的说明
 
+## 🚀 快速部署 (推荐, 无需 Ruby)
+
+如果你已经装好 Git 和小狼毫,直接用 `install.ps1` 一键部署:
+
+**前置条件**
+1. 已安装 [Git for Windows](https://git-scm.com/downloads)
+2. 已安装 [小狼毫 (Weasel)](https://rime.im/download/) — 默认路径
+3. 已 clone 本仓库到本地
+
+**操作步骤**
+1. 进入仓库目录(`custom/*.yaml` 是你的个人配置,可按需修改后 push 到自己的 fork)
+2. **双击 `install.bat`** (推荐) 或在 PowerShell 里执行:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+3. 脚本自动:
+   - 结束 Weasel 进程
+   - 删除旧 `%APPDATA%\Rime`(包括用户词库,如需保留请先备份)
+   - Clone 最新雾凇拼音
+   - 复制 `custom/*.yaml`
+   - 触发部署
+4. 完成后在任意窗口测试输入
+
+**多机同步建议**: fork 本仓库到你自己的 GitHub,把 `custom/` 改成你的偏好,其他电脑 `git clone <你的fork> && .\install.bat` 即可。
+
+**⚠️ 警告**: 脚本会**直接删除** `%APPDATA%\Rime`,包括用户词库(userdb)和自定义短语。如果有重要数据,先手动备份。
+
+---
+
+下面是**老的 Ruby 脚本流程**(`installer.rb`),保留作为参考。新用户建议直接用上面的 PowerShell 脚本。
+
 不同于 MacOS、Linux 大部分的工具已经内置，亦或者系统有包管理器（方便下载软件的一种软件）可以方便安装软件。Windows 用户需要自己安装必要的软件环境。
 
 ## 01 环境准备:安装 Ruby
